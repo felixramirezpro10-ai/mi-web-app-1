@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Quiz de Primeros Auxilios</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body {
+      background: #f5f7fa;
+      padding: 20px;
+      color: #333;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      padding: 25px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 25px;
+      color: #e74c3c;
+    }
+    .question-container {
+      display: none;
+    }
+    .active {
+      display: block;
+    }
+    .question-image {
+      width: 100%;
+      max-height: 300px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin: 15px 0;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .options {
+      margin: 20px 0;
+    }
+    .option {
+      margin: 10px 0;
+    }
+    .option label {
+      display: block;
+      padding: 10px;
+      background: #f9f9f9;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .option input {
+      margin-right: 10px;
+    }
+    .option:hover {
+      background: #eef5ff;
+    }
+    select {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 16px;
+    }
+    .drag-container {
+      margin: 20px 0;
+      padding: 15px;
+      background: #f0f8ff;
+      border-radius: 8px;
+      min-height: 60px;
+    }
+    .drop-area {
+      display: inline-block;
+      min-width: 80px;
+      min-height: 30px;
+      padding: 5px 10px;
+      margin: 5px;
+      background: #e3f2fd;
+      border: 2px dashed #90caf9;
+      border-radius: 5px;
+      text-align: center;
+      vertical-align: top;
+    }
+    .word-bank {
+      margin-top: 15px;
+    }
+    .draggable {
+      display: inline-block;
+      padding: 8px 12px;
+      margin: 5px;
+      background: #bbdefb;
+      border: 1px solid #64b5f6;
+      border-radius: 5px;
+      cursor: grab;
+    }
+    .draggable:active {
+      cursor: grabbing;
+    }
+    .feedback {
+      margin-top: 15px;
+      padding: 10px;
+      border-radius: 6px;
+      font-weight: bold;
+    }
+    .correct { background: #d4edda; color: #155724; }
+    .incorrect { background: #f8d7da; color: #721c24; }
+
+    .nav-buttons {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 25px;
+    }
+    button {
+      padding: 12px 24px;
+      font-size: 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      background: #3498db;
+      color: white;
+    }
+    button:disabled {
+      background: #bdc3c7;
+      cursor: not-allowed;
+    }
+    button:hover:not(:disabled) {
+      background: #2980b9;
+    }
+    #prevBtn { background: #95a5a6; }
+    #prevBtn:hover:not(:disabled) { background: #7f8c8d; }
+
+    #finalScreen {
+      display: none;
+      text-align: center;
+    }
+    #finalScore {
+      font-size: 24px;
+      margin: 20px 0;
+      color: #2c3e50;
+    }
+    #restartBtn {
+      background: #2ecc71;
+      margin-top: 20px;
+    }
+    #restartBtn:hover { background: #27ae60; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Quiz de Primeros Auxilios</h1>
+
+    <!-- Preguntas dinámicas -->
+    <div id="quizContainer">
+      <!-- Las preguntas se generarán con JS -->
+    </div>
+
+    <!-- Pantalla final -->
+    <div id="finalScreen">
+      <h2>¡Quiz completado!</h2>
+      <div id="finalScore"></div>
+      <p id="finalMessage"></p>
+      <button id="restartBtn">Reintentar</button>
+    </div>
+
+    <div class="nav-buttons">
+      <button id="prevBtn" disabled>Anterior</button>
+      <button id="nextBtn">Siguiente</button>
+    </div>
+  </div>
+
+  <script>
+    // Preguntas con imágenes públicas y realistas
+    const preguntas = [
+      // Falso/Verdadero
+      {
+        tipo: 'fv',
+        enunciado: 'Durante la RCP, se deben realizar compresiones torácicas a una profundidad de al menos 5 cm en adultos.',
+        imagen: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/CPR_training_on_manikin.jpg/800px-CPR_training_on_manikin.jpg',
+        correcta: 'verdadero',
+        feedbackVerdadero: '¡Correcto! La profundidad recomendada es de 5 a 6 cm.',
+        feedbackFalso: 'Incorrecto. La guía actual indica 5-6 cm en adultos.'
+      },
+      {
+        tipo: 'fv',
+        enunciado: 'Si hay una hemorragia abundante, lo primero es aplicar un torniquete inmediatamente.',
+        imagen: 'https://www.cdc.gov/stopoverdose/images/tourniquet-use.jpg',
+        correcta: 'falso',
+        feedbackVerdadero: 'Incorrecto. El torniquete es un último recurso.',
+        feedbackFalso: '¡Correcto! Primero se aplica presión directa.'
+      },
+      {
+        tipo: 'fv',
+        enunciado: 'En quemaduras leves, se debe aplicar hielo directamente sobre la piel afectada.',
+        imagen: 'https://www.mayoclinic.org/-/media/kcms/gbs/patient-consumer/images/2013/11/15/17/42/ds00741_im02276_r7_burnthu_jpg.jpg',
+        correcta: 'falso',
+        feedbackVerdadero: 'Incorrecto. El hielo puede dañar más la piel.',
+        feedbackFalso: '¡Correcto! Usa agua fría, no hielo directo.'
+      },
+
+      // Opción múltiple
+      {
+        tipo: 'multiple',
+        enunciado: '¿Cuál es el primer paso al encontrar a una persona inconsciente?',
+        imagen: 'https://www.redcross.org/content/dam/redcross/atg/Infographics/FirstAid/Unconscious-Adult-First-Aid.jpg',
+        opciones: [
+          'Gritar su nombre',
+          'Verificar si responde y si respira',
+          'Llamar a un familiar',
+          'Moverla inmediatamente'
+        ],
+        correcta: 1,
+        feedback: '¡Correcto! Primero verificas respuesta y respiración.'
+      },
+      {
+        tipo: 'multiple',
+        enunciado: '¿Qué debes hacer si una persona está atragantada pero aún puede toser?',
+        imagen: 'https://www.nhs.uk/wp-content/uploads/2021/04/choking-first-aid-adult.jpg',
+        opciones: [
+          'Realizar maniobra de Heimlich inmediatamente',
+          'Animarla a seguir tosiendo',
+          'Darle agua',
+          'Acostarla boca abajo'
+        ],
+        correcta: 1,
+        feedback: '¡Correcto! Si tose, déjala que lo expulse sola.'
+      },
+      {
+        tipo: 'multiple',
+        enunciado: '¿Qué significa el protocolo RICE en lesiones musculares?',
+        imagen: 'https://www.health.harvard.edu/-/media/hms/images/multimedia/article-images/ice-pack-on-ankle.jpg',
+        opciones: [
+          'Reposo, Hielo, Compresión, Elevación',
+          'Respiración, Intubación, Circulación, Evaluación',
+          'Reposo, Inmovilización, Calor, Ejercicio',
+          'Reposo, Inspección, Compresión, Estiramiento'
+        ],
+        correcta: 0,
+        feedback: '¡Correcto! RICE: Rest, Ice, Compression, Elevation.'
+      },
+      {
+        tipo: 'multiple',
+        enunciado: '¿Cuál es una acción correcta al atender a alguien con hipotermia?',
+        imagen: 'https://www.cdc.gov/disasters/winter/staysafe/images/hypothermia.jpg',
+        opciones: [
+          'Darle alcohol para calentarlo',
+          'Frotar vigorosamente su piel',
+          'Rodearlo con mantas y dar calor corporal',
+          'Sumergirlo en agua caliente'
+        ],
+        correcta: 2,
+        feedback: '¡Correcto! El calor debe ser gradual y suave.'
+      },
+      {
+        tipo: 'multiple',
+        enunciado: '¿Qué acción es crítica en una reacción alérgica grave (anafilaxia)?',
+        imagen: 'https://www.aafa.org/wp-content/uploads/2021/05/EpiPen-Usage.jpg',
+        opciones: [
+          'Aplicar hielo en la picadura',
+          'Administrarse epinefrina de inmediato',
+          'Dar un antihistamínico y esperar',
+          'Hacer que camine para mejorar la circulación'
+        ],
+        correcta: 1,
+        feedback: '¡Correcto! La epinefrina es vital en anafilaxia.'
+      },
+
+      // Lista desplegable
+      {
+        tipo: 'select',
+        enunciado: 'Selecciona el elemento que NO debe faltar en un botiquín básico.',
+        imagen: 'https://www.verywellhealth.com/thmb/6NwJv0jJmXmJ6mX4q1vq3j4xYcI=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/first-aid-kit-essentials-5116641-01-5c8b4a2e46e0fb0001f4c4f2.jpg',
+        opciones: [
+          'Guantes desechables',
+          'Tijeras',
+          'Agua oxigenada',
+          'Termómetro digital'
+        ],
+        correcta: 0,
+        feedback: '¡Correcto! Los guantes protegen al socorrista.'
+      },
+      {
+        tipo: 'select',
+        enunciado: '¿Cuál es la acción más importante al inmovilizar una fractura?',
+        imagen: 'https://www.mountsinai.org/static-assets/media/images/locations/new-york/sites/mount-sinai-queens/services/orthopaedics/fracture-immobilization.jpg',
+        opciones: [
+          'Aplicar calor',
+          'Mover el miembro para alinear el hueso',
+          'Inmovilizar sin reubicar el hueso',
+          'Vendar muy fuerte para detener sangrado'
+        ],
+        correcta: 2,
+        feedback: '¡Correcto! Nunca reubiques un hueso roto.'
+      },
+      {
+        tipo: 'select',
+        enunciado: '¿Qué significa la "C" en la cadena de supervivencia del paro cardíaco?',
+        imagen: 'https://cpr.heart.org/-/media/Images/Professional-Resources/Chain-of-Survival-Adult.jpg',
+        opciones: [
+          'Circulación',
+          'Compresiones',
+          'Centro de emergencia',
+          'Corazón'
+        ],
+        correcta: 1,
+        feedback: '¡Correcto! La "C" es por compresiones torácicas.'
+      },
+
+      // Arrastrar y soltar
+      {
+        tipo: 'drag',
+        enunciado: 'Completa el texto sobre control de hemorragia:',
+        imagen: 'https://www.cdc.gov/disasters/images/bleeding-control.jpg',
+        texto: 'Aplica presión directa con un ______ limpio, eleva la ______ si es posible y no retires el vendaje si se ______.',
+        huecos: ['paño', 'extremidad', 'empapa'],
+        palabras: ['paño', 'extremidad', 'empapa', 'hielo', 'venda'],
+        feedback: '¡Correcto! Así se controla una hemorragia externa.'
+      },
+      {
+        tipo: 'drag',
+        enunciado: 'Completa sobre golpe de calor:',
+        imagen: 'https://www.cdc.gov/disasters/extremeheat/images/heat-exhaustion.jpg',
+        texto: 'Llévalo a un lugar ______, quítale ropa ______ y aplícale ______ en axilas e ingles.',
+        huecos: ['fresco', 'ajustada', 'compresas frías'],
+        palabras: ['fresco', 'ajustada', 'compresas frías', 'caliente', 'agua caliente'],
+        feedback: '¡Correcto! El enfriamiento rápido es clave.'
+      },
+      {
+        tipo: 'drag',
+        enunciado: 'Completa sobre objeto clavado:',
+        imagen: 'https://www.healthline.com/hlcmsresource/images/AN_images/impaled_object-750x422.jpg',
+        texto: 'Si hay un objeto ______ en una herida, nunca lo ______. Estabilízalo y busca ayuda ______.',
+        huecos: ['clavado', 'extraigas', 'médica'],
+        palabras: ['clavado', 'extraigas', 'médica', 'retires', 'casera'],
+        feedback: '¡Correcto! Retirar el objeto puede causar más daño.'
+      },
+      {
+        tipo: 'drag',
+        enunciado: 'Completa sobre convulsiones:',
+        imagen: 'https://www.epilepsy.com/sites/default/files/SeizureFirstAid_0.jpg',
+        texto: 'Protege la ______ de la persona, gírala de lado y no le coloques nada en la ______.',
+        huecos: ['cabeza', 'boca'],
+        palabras: ['cabeza', 'boca', 'manos', 'espalda', 'ojos'],
+        feedback: '¡Correcto! Evita lesiones y obstrucciones.'
+      }
+    ];
+
+    // Estado
+    let indiceActual = 0;
+    let puntuacion = 0;
+    let respuestas = new Array(preguntas.length).fill(null);
+
+    // Elementos del DOM
+    const quizContainer = document.getElementById('quizContainer');
+    const finalScreen = document.getElementById('finalScreen');
+    const finalScore = document.getElementById('finalScore');
+    const finalMessage = document.getElementById('finalMessage');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const restartBtn = document.getElementById('restartBtn');
+
+    // Inicializar
+    function initQuiz() {
+      renderPregunta();
+      actualizarBotones();
+    }
+
+    function renderPregunta() {
+      const q = preguntas[indiceActual];
+      let html = `
+        <h2>Pregunta ${indiceActual + 1} de ${preguntas.length}</h2>
+        <p>${q.enunciado}</p>
+        <img src="${q.imagen}" alt="Ilustración" class="question-image" onerror="this.style.display='none'">
+      `;
+
+      if (q.tipo === 'fv') {
+        html += `
+          <div class="options">
+            <div class="option"><label><input type="radio" name="fv" value="verdadero"> Verdadero</label></div>
+            <div class="option"><label><input type="radio" name="fv" value="falso"> Falso</label></div>
+          </div>
+          <div id="feedback" class="feedback" style="display:none;"></div>
+        `;
+      } else if (q.tipo === 'multiple') {
+        html += `<div class="options">`;
+        q.opciones.forEach((opt, i) => {
+          html += `<div class="option"><label><input type="radio" name="multiple" value="${i}"> ${opt}</label></div>`;
+        });
+        html += `</div><div id="feedback" class="feedback" style="display:none;"></div>`;
+      } else if (q.tipo === 'select') {
+        html += `<select id="selectAnswer"><option value="">-- Selecciona una opción --</option>`;
+        q.opciones.forEach((opt, i) => {
+          html += `<option value="${i}">${opt}</option>`;
+        });
+        html += `</select><div id="feedback" class="feedback" style="display:none;"></div>`;
+      } else if (q.tipo === 'drag') {
+        // Texto con huecos
+        let textoHTML = q.texto;
+        for (let i = 0; i < q.huecos.length; i++) {
+          textoHTML = textoHTML.replace('______', `<span class="drop-area" id="drop-${i}">Arrastra aquí</span>`);
+        }
+        html += `<div class="drag-container">${textoHTML}</div>`;
+        html += `<div class="word-bank" id="wordBank">`;
+        q.palabras.forEach((palabra, i) => {
+          html += `<span class="draggable" draggable="true" id="word-${i}">${palabra}</span>`;
+        });
+        html += `</div><div id="feedback" class="feedback" style="display:none;"></div>`;
+      }
+
+      quizContainer.innerHTML = html;
+      restaurarRespuesta();
+
+      // Eventos
+      if (q.tipo === 'fv' || q.tipo === 'multiple') {
+        const radios = document.querySelectorAll(`input[name="${q.tipo === 'fv' ? 'fv' : 'multiple'}"]`);
+        radios.forEach(radio => {
+          radio.addEventListener('change', () => {
+            verificarRespuesta();
+          });
+        });
+      } else if (q.tipo === 'select') {
+        const select = document.getElementById('selectAnswer');
+        select.addEventListener('change', () => {
+          verificarRespuesta();
+        });
+      } else if (q.tipo === 'drag') {
+        configurarDragAndDrop();
+      }
+    }
+
+    function restaurarRespuesta() {
+      const q = preguntas[indiceActual];
+      const resp = respuestas[indiceActual];
+      if (!resp) return;
+
+      if (q.tipo === 'fv' || q.tipo === 'multiple') {
+        const radio = document.querySelector(`input[value="${resp}"]`);
+        if (radio) radio.checked = true;
+      } else if (q.tipo === 'select') {
+        document.getElementById('selectAnswer').value = resp;
+      } else if (q.tipo === 'drag') {
+        // Restaurar palabras en huecos
+        resp.forEach((palabra, i) => {
+          if (palabra !== null) {
+            document.getElementById(`drop-${i}`).textContent = palabra;
+          }
+        });
+      }
+    }
+
+    function configurarDragAndDrop() {
+      const draggables = document.querySelectorAll('.draggable');
+      const dropAreas = document.querySelectorAll('.drop-area');
+
+      draggables.forEach(draggable => {
+        draggable.addEventListener('dragstart', () => {
+          draggable.classList.add('dragging');
+        });
+        draggable.addEventListener('dragend', () => {
+          draggable.classList.remove('dragging');
+        });
+      });
+
+      dropAreas.forEach(drop => {
+        drop.addEventListener('dragover', e => {
+          e.preventDefault();
+          drop.classList.add('hover');
+        });
+        drop.addEventListener('dragleave', () => {
+          drop.classList.remove('hover');
+        });
+        drop.addEventListener('drop', e => {
+          e.preventDefault();
+          drop.classList.remove('hover');
+          const draggable = document.querySelector('.dragging');
+          if (draggable) {
+            drop.textContent = draggable.textContent;
+            drop.dataset.word = draggable.textContent;
+            verificarRespuesta();
+          }
+        });
+      });
+    }
+
+    function verificarRespuesta() {
+      const q = preguntas[indiceActual];
+      let correcta = false;
+      let feedbackText = '';
+
+      if (q.tipo === 'fv') {
+        const seleccion = document.querySelector('input[name="fv"]:checked');
+        if (!seleccion) return;
+        const valor = seleccion.value;
+        respuestas[indiceActual] = valor;
+        correcta = valor === q.correcta;
+        feedbackText = valor === 'verdadero' ? q.feedbackVerdadero : q.feedbackFalso;
+      } else if (q.tipo === 'multiple') {
+        const seleccion = document.querySelector('input[name="multiple"]:checked');
+        if (!seleccion) return;
+        const valor = parseInt(seleccion.value);
+        respuestas[indiceActual] = valor;
+        correcta = valor === q.correcta;
+        feedbackText = q.feedback;
+      } else if (q.tipo === 'select') {
+        const valor = document.getElementById('selectAnswer').value;
+        if (valor === '') return;
+        const idx = parseInt(valor);
+        respuestas[indiceActual] = idx;
+        correcta = idx === q.correcta;
+        feedbackText = q.feedback;
+      } else if (q.tipo === 'drag') {
+        const drops = [];
+        for (let i = 0; i < q.huecos.length; i++) {
+          const drop = document.getElementById(`drop-${i}`);
+          drops.push(drop.textContent.trim());
+        }
+        respuestas[indiceActual] = drops;
+        correcta = drops.every((word, i) => word === q.huecos[i]);
+        feedbackText = q.feedback;
+      }
+
+      // Mostrar feedback
+      const feedbackEl = document.getElementById('feedback');
+      feedbackEl.textContent = feedbackText;
+      feedbackEl.className = 'feedback ' + (correcta ? 'correct' : 'incorrect');
+      feedbackEl.style.display = 'block';
+
+      if (correcta && respuestas[indiceActual] !== 'ya-contado') {
+        puntuacion++;
+        respuestas[indiceActual] = 'ya-contado'; // Evita contar múltiples veces
+      }
+    }
+
+    function actualizarBotones() {
+      prevBtn.disabled = indiceActual === 0;
+      nextBtn.textContent = indiceActual === preguntas.length - 1 ? 'Finalizar' : 'Siguiente';
+    }
+
+    nextBtn.addEventListener('click', () => {
+      if (indiceActual < preguntas.length - 1) {
+        indiceActual++;
+        renderPregunta();
+        actualizarBotones();
+      } else {
+        // Finalizar
+        quizContainer.style.display = 'none';
+        finalScreen.style.display = 'block';
+        finalScore.textContent = `Tu puntuación: ${puntuacion} de ${preguntas.length}`;
+        if (puntuacion <= 5) {
+          finalMessage.textContent = '¡Sigue estudiando! Los primeros auxilios pueden salvar vidas.';
+        } else if (puntuacion <= 10) {
+          finalMessage.textContent = 'Vas por buen camino. ¡Refuerza tus conocimientos!';
+        } else {
+          finalMessage.textContent = '¡Excelente! Estás preparado para actuar en emergencias.';
+        }
+      }
+    });
+
+    prevBtn.addEventListener('click', () => {
+      if (indiceActual > 0) {
+        indiceActual--;
+        renderPregunta();
+        actualizarBotones();
+      }
+    });
+
+    restartBtn.addEventListener('click', () => {
+      indiceActual = 0;
+      puntuacion = 0;
+      respuestas = new Array(preguntas.length).fill(null);
+      quizContainer.style.display = 'block';
+      finalScreen.style.display = 'none';
+      initQuiz();
+    });
+
+    // Iniciar
+    initQuiz();
+  </script>
+</body>
+</html>
